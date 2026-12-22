@@ -158,6 +158,26 @@
       flex-shrink: 0;
     }
 
+    .nav-theme-btn {
+      font-family: inherit;
+      font-size: 0.68rem;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      padding: 0.3rem 0.65rem;
+      border-radius: 4px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+      transition: color 0.2s, border-color 0.2s, box-shadow 0.2s;
+    }
+    .nav-theme-btn:hover {
+      color: var(--bright);
+      border-color: var(--blue);
+      box-shadow: 0 0 8px rgba(88,166,255,0.16);
+    }
+
     /* ─── MAIN ─── */
     main {
       flex: 1;
@@ -595,31 +615,6 @@
 
     footer .right { font-size: 0.72rem; color: var(--muted); }
 
-    .toast {
-      position: fixed;
-      right: 1.25rem;
-      bottom: 4.1rem;
-      z-index: 30;
-      padding: 0.8rem 1rem;
-      border: 1px solid rgba(63,185,80,0.45);
-      border-radius: 6px;
-      background: rgba(22,27,34,0.92);
-      color: var(--bright);
-      font-size: 0.76rem;
-      line-height: 1.45;
-      backdrop-filter: blur(12px);
-      box-shadow: 0 18px 42px rgba(0,0,0,0.28), 0 0 24px rgba(63,185,80,0.16);
-      opacity: 0;
-      transform: translateY(8px);
-      pointer-events: none;
-      transition: opacity 0.2s ease, transform 0.2s ease;
-    }
-
-    .toast.active {
-      opacity: 1;
-      transform: translateY(0);
-    }
-
     .contact-modal {
       position: fixed;
       inset: 0;
@@ -827,6 +822,7 @@
 
     body.light .nav-badge,
     body.light .nav-status,
+    body.light .nav-theme-btn,
     body.light .file-tree,
     body.light .terminal,
     body.light .redirect-terminal,
@@ -871,11 +867,6 @@
       opacity: 0.58;
     }
 
-    body.light .toast {
-      background: rgba(255,255,255,0.92);
-      box-shadow: 0 18px 42px rgba(15,23,42,0.1), 0 0 24px rgba(22,131,58,0.1);
-    }
-
     body.light .contact-modal {
       background: rgba(241,245,249,0.76);
     }
@@ -914,11 +905,6 @@
       .nav-status { display: none; }
       .terminal { border-radius: 7px; }
       .term-body { height: 19rem; padding: 1.2rem 1.35rem; }
-      .toast {
-        right: 0.9rem;
-        bottom: 3.55rem;
-        max-width: calc(100vw - 1.8rem);
-      }
     }
   
     @media (prefers-reduced-motion: reduce) {
@@ -978,7 +964,10 @@
         <div class="nav-status-dot"></div>
         <span id="navStatus">Putian, CN</span>
       </div>
-      <div class="nav-badge">build v26.04.25</div>
+      <div class="nav-badge">build v26.12.22</div>
+      <button class="nav-theme-btn" id="themeToggle" type="button" aria-label="Toggle color theme" title="Toggle light / dark theme">
+        <span id="themeToggleLabel">light</span>
+      </button>
     </div>
   </nav>
 
@@ -1012,7 +1001,7 @@
       <div class="section-label">ls -la tools/</div>
       <div class="file-tree">
 
-        <a class="tree-row" href="https://ztq.uk/calculator.html" target="_blank" rel="noopener noreferrer">
+        <a class="tree-row" href="./calculator.html" target="_blank" rel="noopener noreferrer">
           <span class="tree-indent">├─</span>
           <span class="tree-badge badge-dir">DIR</span>
           <span class="tree-name">real-estate<span class="ext">/</span></span>
@@ -1043,10 +1032,6 @@
     </div>
     <div class="right">code everything</div>
   </footer>
-
-  <div class="toast" id="archiveQueryToast" role="status" aria-live="polite">
-    功能正在建设中～
-  </div>
 
   <div class="contact-modal" id="contactModal" aria-hidden="true">
     <div class="contact-panel" role="dialog" aria-modal="true" aria-labelledby="contactTitle">
@@ -1130,7 +1115,7 @@
 
     const C = { ok:'#3fb950', dim:'#6e7681', warn:'#d29922', hi:'#58a6ff', bright:'#f0f6fc' };
     const seq = [
-      { t:0,    color:C.hi,    text:'ZTQ-OS v2.26.0 — Initializing...' },
+      { t:0,    color:C.hi,    text:'ZTQ-OS v2.26.1 — Initializing...' },
       { t:180,  color:C.dim,   text:'Copyright (c) 2026 ztq. All rights reserved.' },
       { t:340,  color:C.dim,   text:' ' },
       { t:480,  color:C.ok,    text:'[  OK  ] Loading kernel modules...' },
@@ -1244,7 +1229,39 @@
     { type: 'cursor' },
   ];
 
-  const SECRET_URL = '/reborn.html';
+  const SECRET_URL = './reborn.html';
+
+  /* ═══════════════════════════════════════════════
+     5b. THEME PERSISTENCE
+  ═══════════════════════════════════════════════ */
+  const THEME_KEY = 'ztq-theme';
+
+  function applyTheme(mode) {
+    const isLight = mode === 'light';
+    document.body.classList.toggle('light', isLight);
+    const label = document.getElementById('themeToggleLabel');
+    const btn = document.getElementById('themeToggle');
+    if (label) label.textContent = isLight ? 'dark' : 'light';
+    if (btn) btn.setAttribute('aria-pressed', String(isLight));
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) metaTheme.setAttribute('content', isLight ? '#f7f9fc' : '#0e1117');
+    try { localStorage.setItem(THEME_KEY, isLight ? 'light' : 'dark'); } catch {}
+    return isLight ? 'light' : 'dark';
+  }
+
+  (function initTheme() {
+    try {
+      const saved = localStorage.getItem(THEME_KEY);
+      if (saved === 'light') applyTheme('light');
+    } catch {}
+    const btn = document.getElementById('themeToggle');
+    if (btn) {
+      btn.addEventListener('click', () => {
+        const next = document.body.classList.contains('light') ? 'dark' : 'light';
+        applyTheme(next);
+      });
+    }
+  })();
 
   /* ═══════════════════════════════════════════════
      6. COMMANDS
@@ -1252,10 +1269,23 @@
   const COMMANDS = {
     whoami:       () => [['out-text', 'Ztq - exploring AI, rebuilding at 36.']],
     status:       () => [['out-text', 'Currently: Reborn & learning.'], ['out-text', 'Est. 2026 - Ongoing']],
+    now:          () => [
+      ['out-text', 'Focus   : AI workflows & practical real-estate tools'],
+      ['out-text', 'Building: ztq.uk personal toolbox'],
+      ['out-text', 'Log     : try \'reborn\' for the full timeline'],
+    ],
     'ls skills/': () => [['out-text', 'real-estate   project-management   AI   rebuilding']],
     links:        () => [
-      ['out-text', '片区经济测算  ->  https://ztq.uk/calculator.html'],
+      ['out-text', '片区经济测算  ->  ./calculator.html'],
     ],
+    calc:         () => {
+      setTimeout(() => window.open('./calculator.html', '_blank', 'noopener,noreferrer'), 450);
+      return [['out-text', 'Opening ./calculator.html ...']];
+    },
+    contact:      () => {
+      setTimeout(() => { if (typeof openContactModal === 'function') openContactModal(); }, 250);
+      return [['out-text', 'Opening contact form...']];
+    },
     visitors: () => {
       const pad = String(_visitors).padStart(4, '0');
       const ts  = new Date().toISOString().slice(0,19).replace('T',' ') + ' UTC';
@@ -1267,12 +1297,12 @@
     },
     help: () => { _renderHelp(); return null; },
     theme: () => {
-      document.body.classList.toggle('light');
-      const m = document.body.classList.contains('light') ? 'light' : 'dark';
+      const next = document.body.classList.contains('light') ? 'dark' : 'light';
+      const m = applyTheme(next);
       return [['out-text', 'Theme: ' + m + ' mode activated.']];
     },
-    'theme --light': () => { document.body.classList.add('light');    return [['out-text', 'Theme: light mode activated.']]; },
-    'theme --dark':  () => { document.body.classList.remove('light'); return [['out-text', 'Theme: dark mode activated.']];  },
+    'theme --light': () => [['out-text', 'Theme: ' + applyTheme('light') + ' mode activated.']],
+    'theme --dark':  () => [['out-text', 'Theme: ' + applyTheme('dark') + ' mode activated.']],
     clear: () => {
       document.querySelectorAll('#termBody .tline:not([data-initial])').forEach(el => el.remove());
       return null;
@@ -1291,8 +1321,11 @@
     [
       ['whoami',      'print user info'],
       ['status',      'current status'],
+      ['now',         'what I am focused on'],
       ['ls skills/',  'list skills'],
       ['links',       'show active links'],
+      ['calc',        'open fund balance calculator'],
+      ['contact',     'open contact form'],
       ['visitors',    'show visitor count'],
       ['theme',       'toggle light / dark mode'],
       ['clear',       'clear terminal'],
@@ -1552,6 +1585,7 @@
   function triggerReborn() {
     const overlay = document.getElementById('redirectOverlay');
     const rbody   = document.getElementById('redirectBody');
+    rbody.innerHTML = '';
     overlay.classList.add('active');
     const lines = [
       { type:'cmd',   text:'reborn' },
